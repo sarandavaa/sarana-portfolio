@@ -27,8 +27,12 @@ export const metadata: Metadata = {
   description:
     "Sarana Davaa, a product designer based in San Francisco — selected UX/product design case studies.",
   icons: {
-    icon: "/images/favicon.png",
-    apple: "/images/webclip.png",
+    icon: [
+      { url: "/sarana-logo/icons/favicon.ico", sizes: "any" },
+      { url: "/sarana-logo/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/sarana-logo/icons/favicon-48.png", sizes: "48x48", type: "image/png" },
+    ],
+    apple: "/sarana-logo/icons/apple-touch-icon-180.png",
   },
 };
 

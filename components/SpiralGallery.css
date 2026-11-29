@@ -52,6 +52,13 @@
 .sg-card__media {
   position: absolute;
   inset: 0;
+  /* The distortion wave makes this a one-cell grid holding the image's
+     layer; that layer fills the card so the image can fill it in turn. */
+  grid-template: 100% / 100%;
+}
+
+.sg-card__media > div {
+  position: relative;
 }
 
 .sg-card__media img {

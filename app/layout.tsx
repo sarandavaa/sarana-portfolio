@@ -22,10 +22,31 @@ const ibmPlexMono = IBM_Plex_Mono({
   variable: "--font-ibm-plex-mono",
 });
 
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "https://sarana-portfolio.vercel.app";
+
+const SHARE_IMAGE = {
+  url: "/sarana-logo/icons/social-avatar-1080.png",
+  width: 1080,
+  height: 1080,
+  alt: "Sarana Davaa logo",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Sarana Davaa — Portfolio",
   description:
     "Sarana Davaa, a product designer based in San Francisco — selected UX/product design case studies.",
+  openGraph: {
+    type: "website",
+    siteName: "Sarana Davaa",
+    images: [SHARE_IMAGE],
+  },
+  twitter: {
+    card: "summary",
+    images: [SHARE_IMAGE.url],
+  },
   icons: {
     icon: [
       { url: "/sarana-logo/icons/favicon.ico", sizes: "any" },

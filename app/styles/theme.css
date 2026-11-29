@@ -210,3 +210,109 @@ html {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
   background-size: 180px 180px;
 }
+/* ---- Liquid glass ----
+   Apple-style glass material for controls that float over content: a
+   translucent, blurred and saturated backing, a bright specular rim along
+   the top edge, a soft diagonal sheen, and an optional tint via --glass-tint
+   (any colour). Add `glass--prominent` for primary actions: a brighter,
+   denser pane. Falls back to a solid surface when the browser can't blur,
+   when the user asks for reduced transparency, and in forced-colours mode. */
+/* Zero specificity, so a component can still place a glass control with
+   position: absolute. */
+:where(.glass) {
+  position: relative;
+}
+
+.glass {
+  --glass-tint: transparent;
+  isolation: isolate;
+  color: #f6f5f0;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.05) 42%,
+      rgba(255, 255, 255, 0.02) 58%,
+      rgba(255, 255, 255, 0.08) 100%
+    ),
+    color-mix(in srgb, var(--glass-tint) 22%, rgba(22, 22, 26, 0.42));
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 0;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 0 0 18px rgba(255, 255, 255, 0.05),
+    0 8px 28px -10px rgba(0, 0, 0, 0.6);
+  transition:
+    background-color var(--dur-2, 300ms) var(--ease-out, ease),
+    box-shadow var(--dur-2, 300ms) var(--ease-out, ease),
+    transform var(--dur-1, 180ms) var(--ease-out, ease);
+}
+
+/* Curved highlight across the upper half, like light caught in the lens. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    120% 70% at 30% 0%,
+    rgba(255, 255, 255, 0.22),
+    rgba(255, 255, 255, 0) 60%
+  );
+  pointer-events: none;
+}
+
+.glass--prominent {
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.14) 45%,
+      rgba(255, 255, 255, 0.1) 60%,
+      rgba(255, 255, 255, 0.2) 100%
+    ),
+    color-mix(in srgb, var(--glass-tint) 30%, rgba(40, 40, 46, 0.5));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 0 22px rgba(255, 255, 255, 0.08),
+    0 12px 32px -10px rgba(0, 0, 0, 0.7);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: color-mix(in srgb, var(--glass-tint) 20%, #1d1d22);
+  }
+
+  .glass--prominent {
+    background: color-mix(in srgb, var(--glass-tint) 25%, #34343b);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass--prominent {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--glass-tint) 20%, #1d1d22);
+  }
+
+  .glass::before {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .glass {
+    border: 1px solid ButtonText;
+  }
+
+  .glass::before {
+    display: none;
+  }
+}

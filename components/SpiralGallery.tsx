@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import "./SpiralGallery.css";
 import { MetalHover, MetalPrimary } from "./Metal";
+import { DistortionWave, type DistortionWaveHandle, type Palette } from "distortion-waves";
 import { bloom, createMark, drawMark } from "./twoPaths";
 
 /**
@@ -17,6 +18,12 @@ import { bloom, createMark, drawMark } from "./twoPaths";
  * along the white arm and dissolves into the white light (giving), and light
  * flows along the stroke with them. While the cards are small, mid-turn, the
  * S and heart green show through and glow, then settle.
+ *
+ * A distortion wave (distortion-waves) opens from the heart across a
+ * project's image in the logo's colours, bending the picture as it passes:
+ * just before the front project leaves, and again as the next one settles at
+ * the front. The wave is tied to the scroll, so scrolling back runs it
+ * backwards.
  *
  * Every card's position comes from `s`, its distance from the front in
  * project steps: s = 1 is the red tip, 0 the heart, -1 the white tip.
@@ -88,12 +95,60 @@ function geometry(w: number, h: number, contentMid = h * 0.5): Geometry {
 
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
+/** The wave in the logo's colours: the chakra stops, lilac light ahead of the
+ * front and heart green behind it. */
+const LOGO_WAVE: Palette = {
+  colors: [
+    [240, 56, 58],
+    [255, 122, 26],
+    [255, 201, 60],
+    [43, 196, 138],
+    [31, 169, 232],
+    [91, 75, 240],
+    [166, 107, 255],
+  ],
+  ahead: [216, 200, 255],
+  behind: [43, 196, 138],
+};
+// 17 = the card's 18px corners inside its 1px border.
+const WAVE = {
+  type: "center" as const,
+  palette: LOGO_WAVE,
+  cornerRadius: 17,
+  // Bolder than the "center" defaults: a deeper, wider lens with colour
+  // fringing, a stronger rim, a glow gathering at the heart before it opens,
+  // and a shorter fade so the scroll is spent on the visible part.
+  waveStyle: {
+    amplitude: 34,
+    lensWidth: 130,
+    swell: 22,
+    strength: 0.95,
+    aberration: 1.4,
+    blur: 14,
+    rimWidth: 24,
+    rimStrength: 1,
+    gatherGlow: 0.8,
+    particleCount: 140,
+    particleSize: 2.4,
+    rimFade: 1.2,
+  },
+};
+/** Where the waves run, in project steps either side of the moment a project
+ * is at the front, mirrored so arrival and departure look the same. Each
+ * fills the still part of the scroll between the project resting and a card
+ * moving (moves start and end 0.22 steps from rest): departure from just
+ * after rest until the card sets off; arrival from when it lands until just
+ * before rest. */
+const WAVE_FROM = 0.02;
+const WAVE_SPAN = 0.2;
+
 export default function SpiralGallery({ projects }: { projects: GalleryProject[] }) {
   const n = projects.length;
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const waveRefs = useRef<(DistortionWaveHandle | null)[]>([]);
   const hintRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -182,12 +237,12 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
       dirty = true;
     };
 
-    const target = () => {
+    /** Scroll position in project steps (0 = first project at the front). */
+    const raw = () => {
       const rect = section.getBoundingClientRect();
-      const u = -rect.top / stepPx() - EDGE;
-      const clamped = Math.min(n - 1, Math.max(0, u));
-      return reduce ? Math.round(clamped) : plateau(clamped);
+      return Math.min(n - 1, Math.max(0, -rect.top / stepPx() - EDGE));
     };
+    const target = () => (reduce ? Math.round(raw()) : plateau(raw()));
 
     // How far the mark has scrolled up into view: 0 while it is still below
     // the screen, 1 as the section pins. Drives the entrance.
@@ -199,6 +254,50 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
     };
 
     let p = target();
+    // The scroll position itself, eased like p but without the plateaus:
+    // drives each card's departure wave.
+    let u = raw();
+    // The scrub last sent to each card's wave; NaN while it rests.
+    const sent: number[] = [];
+    // Cards whose picture has been taken ahead of their wave this approach.
+    const ready: boolean[] = [];
+
+    const waves = () => {
+      waveRefs.current.forEach((handle, i) => {
+        const ctrl = handle?.controller;
+        if (!ctrl) return;
+        // Both run forwards (glow, ring, clear) in the direction of travel.
+        const run =
+          u >= i
+            ? (u - i - WAVE_FROM) / WAVE_SPAN // departing: 0 → 1 as it leaves
+            : (WAVE_FROM + WAVE_SPAN - (i - u)) / WAVE_SPAN; // arriving: 0 → 1 as it settles
+        const x = reduce ? 0 : Math.min(1, Math.max(0, run));
+        // The ring does most of its travelling early in its run; ease in so
+        // it spreads over the scroll instead of flashing past.
+        const w = x ** 1.8;
+        // Picture the card while it is still on its way in, so the lens is
+        // there from the first moment of the arrival wave.
+        const near = Math.abs(u - i) < 0.6;
+        if (near && !ready[i] && !reduce) {
+          ready[i] = true;
+          void handle.prepare();
+        } else if (!near) ready[i] = false;
+        const last = sent[i] ?? NaN;
+        if (w > 0 && w < 1) {
+          if (Number.isNaN(last) || Math.abs(w - last) > 0.0005) {
+            ctrl.update({ ...WAVE, scrub: w });
+            sent[i] = w;
+          }
+        } else if (!Number.isNaN(last)) {
+          // Past either end: put the wave away (no wave, live image showing,
+          // so an animated GIF and the hover zoom work again), ready to run
+          // cleanly from the start next time in either direction.
+          ctrl.update({ ...WAVE, scrub: 0 });
+          handle.reset();
+          sent[i] = NaN;
+        }
+      });
+    };
     let enter = enterTarget();
     let dirty = true;
     let visible = false;
@@ -296,6 +395,10 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
       const before = p;
       p = reduce ? t : p + (t - p) * (1 - Math.pow(0.0009, dt / 1000));
       if (Math.abs(t - p) < 0.0005) p = t;
+      const ut = raw();
+      u = reduce ? ut : u + (ut - u) * (1 - Math.pow(0.0009, dt / 1000));
+      if (Math.abs(ut - u) < 0.0005) u = ut;
+      waves();
       const moving = !reduce || before !== p || dirty;
       if (moving) {
         draw(time);
@@ -468,7 +571,13 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
                 }
               }}
             >
-              <div className="sg-card__media">
+              <DistortionWave
+                ref={(h) => {
+                  waveRefs.current[i] = h;
+                }}
+                {...WAVE}
+                className="sg-card__media"
+              >
                 {p.cover.kind === "image" ? (
                   <Image
                     src={p.cover.src}
@@ -481,7 +590,7 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
                 ) : (
                   <NetworkCover accent={p.accent} title={p.title} />
                 )}
-              </div>
+              </DistortionWave>
               <div className="glass sg-card__tag">
                 <span>{String(i + 1).padStart(2, "0")}</span>
                 {p.title}

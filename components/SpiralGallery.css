@@ -17,8 +17,10 @@
 
 .sg__canvas {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   display: block;
+  pointer-events: none;
 }
 
 .sg__cards {
@@ -39,7 +41,7 @@
   background: #16161a;
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 40px 90px -30px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 18px 50px -24px color-mix(in srgb, var(--accent) 45%, transparent),
     0 0 0 1px rgba(0, 0, 0, 0.4);
   text-decoration: none;
   color: inherit;

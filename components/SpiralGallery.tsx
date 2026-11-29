@@ -4,17 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import "./SpiralGallery.css";
+import { bloom, createMark, drawMark } from "./twoPaths";
 
 /**
- * Selected Work as a "spiral orbit": project cards ride the Two Paths logo's
- * spiral. Scrolling the pinned section turns the spiral, so the next project
- * swings out of the spiral's core to the front while the current one sweeps
- * past and fades.
+ * Selected Work on the Two Paths mark.
  *
- * The spiral is logarithmic, so moving one step along it is the same as
- * rotating plus scaling. Every card's position and size come from one number,
- * `s` (its distance from the front slot in project steps), and the motion
- * reads as a continuous zoom through the spiral rather than a slideshow.
+ * The mark is drawn to its spec (components/twoPaths.ts): upright, still and
+ * breathing at rest, with the front project resting at the heart. Turning to
+ * the next project follows the logo's meaning: the incoming project travels
+ * in along the red arm (receiving) to the heart, the current one travels out
+ * along the white arm and dissolves into the white light (giving), and light
+ * flows along the stroke with them. While the cards are small, mid-turn, the
+ * S and heart green show through and glow, then settle.
+ *
+ * Every card's position comes from `s`, its distance from the front in
+ * project steps: s = 1 is the red tip, 0 the heart, -1 the white tip.
  */
 
 export type GalleryCover =
@@ -31,39 +35,10 @@ export type GalleryProject = {
   cover: GalleryCover;
 };
 
-// Logo palette. Arm A (the arm cards ride) runs heart → root, arm B runs
-// heart → white light, both from the centre outward, like the logo itself.
-const ARM_A = ["#2BC48A", "#FFC93C", "#FF7A1A", "#F0383A"];
-const ARM_B = ["#2BC48A", "#1FA9E8", "#5B4BF0", "#A66BFF", "#FFFFFF"];
-
 /** Scroll distance (in viewport heights) spent on each project. */
 const STEP_VH = 95;
 /** Extra dwell before the first and after the last project, in steps. */
 const EDGE = 0.35;
-/** Each step inward along the spiral scales by this factor. */
-const Q = 0.4;
-/** Angle turned per step. */
-const D_PHI = Math.PI * 0.95;
-
-type RGB = [number, number, number];
-
-function hex(h: string): RGB {
-  const n = parseInt(h.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-const ARM_A_RGB = ARM_A.map(hex);
-const ARM_B_RGB = ARM_B.map(hex);
-
-function ramp(stops: RGB[], t: number): RGB {
-  const x = Math.min(1, Math.max(0, t)) * (stops.length - 1);
-  const i = Math.min(stops.length - 2, Math.floor(x));
-  const f = x - i;
-  const a = stops[i];
-  const b = stops[i + 1];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-}
-
 /** Holds still around each whole project, then eases to the next. */
 function plateau(u: number) {
   const i = Math.floor(u);
@@ -73,58 +48,44 @@ function plateau(u: number) {
 }
 
 type Geometry = {
-  /** Spiral strokes fade out before this x so they never cross the text. */
-  textEdge: number;
+  /** Centre of the mark (and of the resting front card). */
   cx: number;
   cy: number;
+  /** Outer radius of the mark. */
   R: number;
   cardW: number;
   cardH: number;
-  front: number;
   mobile: boolean;
 };
 
-function geometry(w: number, h: number): Geometry {
+/**
+ * `contentMid` is the vertical centre of the area below the "Selected Work"
+ * heading, where the project's title and description are centred. On desktop
+ * the card (and the mark around it) is centred on the same line, so each
+ * image sits level with its own text.
+ */
+function geometry(w: number, h: number, contentMid = h * 0.5): Geometry {
   const mobile = w < 900;
   if (mobile) {
-    const cardW = Math.min(w * 0.86, 460);
-    return {
-      textEdge: -Infinity,
-      cx: w * 0.5,
-      cy: h * 0.36,
-      R: cardW * 0.05,
-      cardW,
-      cardH: cardW * 0.625,
-      front: Math.PI * 0.5,
-      mobile,
-    };
+    const R = Math.min(w * 0.46, h * 0.27);
+    const cardW = Math.min(w * 0.8, R * 1.6);
+    return { cx: w * 0.5, cy: h * 0.37, R, cardW, cardH: cardW * 0.625, mobile };
   }
   const container = Math.min(w, 1280);
   const left = (w - container) / 2;
-  // The front card rests dead centre on the spiral, centred in the space
-  // to the right of the text column, so the arms wrap evenly around it.
+  // The mark is centred in the space right of the text column, leaving room
+  // for the next arrow (44px gap + 56px button) on the right.
   const textEdge = left + 40 + 420;
-  // Leave room for the next arrow (44px gap + 56px button) right of the card.
   const right = left + container - 40 - 116;
-  const cardW = Math.min(680, (right - textEdge - 60) * 0.95, h * 1.05);
-  return {
-    textEdge,
-    cx: (textEdge + 60 + right) / 2,
-    cy: h * 0.5,
-    R: cardW * 0.05,
-    cardW,
-    cardH: cardW * 0.625,
-    front: Math.PI * 0.1,
-    mobile,
-  };
+  const cx = (textEdge + 60 + right) / 2;
+  const cy = contentMid;
+  // Keep the whole mark on screen now that it can sit below the middle.
+  const R = Math.min(h * 0.46, cx - textEdge + 120, (h - cy) * 0.98, cy * 0.98);
+  const cardW = Math.min(640, R * 1.44, right - textEdge - 60);
+  return { cx, cy, R, cardW, cardH: cardW * 0.625, mobile };
 }
 
-function place(g: Geometry, s: number) {
-  const phi = g.front - s * D_PHI;
-  const k = Math.pow(Q, s);
-  const r = g.R * k;
-  return { x: g.cx + r * Math.cos(phi), y: g.cy + r * Math.sin(phi), k, r, phi };
-}
+const smooth = (x: number) => x * x * (3 - 2 * x);
 
 export default function SpiralGallery({ projects }: { projects: GalleryProject[] }) {
   const n = projects.length;
@@ -133,6 +94,8 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const hintRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
@@ -174,25 +137,41 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
 
     let g = geometry(stage.clientWidth, stage.clientHeight);
     let dpr = 1;
+    // Canvas offset within the stage (it only covers the mark).
+    let ox = 0;
+    let oy = 0;
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = stage.clientWidth;
       const h = stage.clientHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      g = geometry(w, h);
+      // Centre of the space below the heading + pager, inside the panel's
+      // padding: the same space the project text is centred in.
+      let contentMid = h * 0.5;
+      const head = headRef.current;
+      const panel = panelRef.current;
+      if (head && panel) {
+        const top = head.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+        const bottom = h - parseFloat(getComputedStyle(panel).paddingBottom || "0");
+        contentMid = (top + bottom) / 2;
+      }
+      g = geometry(w, h, contentMid);
+      // The canvas only covers the mark (plus room for its glow), not the
+      // whole stage: far fewer pixels to paint and bloom every frame.
+      const half = Math.ceil(g.R * 1.35);
+      ox = Math.round(g.cx - half);
+      oy = Math.round(g.cy - half);
+      canvas.width = Math.round(half * 2 * dpr);
+      canvas.height = Math.round(half * 2 * dpr);
+      canvas.style.width = `${half * 2}px`;
+      canvas.style.height = `${half * 2}px`;
+      canvas.style.transform = `translate(${ox}px, ${oy}px)`;
       const btn = nextRef.current;
       if (btn) {
         const size = g.mobile ? 48 : 56;
-        // Measured from where the front card actually rests (slightly off the
-        // spiral's centre), not from the centre itself.
-        const front = place(g, 0);
-        const cardRight = front.x + g.cardW / 2;
+        const cardRight = g.cx + g.cardW / 2;
         // Desktop: a clear gap to the right of the card. Mobile: straddling its edge.
         const x = g.mobile ? cardRight - size * 0.6 : cardRight + 44;
-        btn.style.transform = `translate3d(${x}px, ${front.y - size / 2}px, 0)`;
+        btn.style.transform = `translate3d(${x}px, ${g.cy - size / 2}px, 0)`;
       }
       for (const card of cardRefs.current) {
         if (!card) continue;
@@ -209,111 +188,97 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
       return reduce ? Math.round(clamped) : plateau(clamped);
     };
 
+    // How far the mark has scrolled up into view: 0 while it is still below
+    // the screen, 1 as the section pins. Drives the entrance.
+    const enterTarget = () => {
+      if (reduce) return 1;
+      const top = section.getBoundingClientRect().top;
+      const start = window.innerHeight * 0.6;
+      return Math.min(1, Math.max(0, (start - top) / start));
+    };
+
     let p = target();
+    let enter = enterTarget();
     let dirty = true;
     let visible = false;
     let raf = 0;
     let last = performance.now();
 
-    // Motes drifting inward along both arms, in step units.
-    const motes = Array.from({ length: 70 }, (_, i) => ({
-      s: -2 + ((i * 0.6180339887) % 1) * (n + 5),
-      arm: i % 2,
-      speed: 0.05 + ((i * 0.37) % 1) * 0.08,
-      size: 0.6 + ((i * 0.71) % 1) * 1.2,
-    }));
+    const mark = createMark();
 
     const draw = (time: number) => {
       const w = canvas.width / dpr;
       const h = canvas.height / dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
+      // Draw in stage coordinates; the canvas sits at (ox, oy) in the stage.
+      ctx.translate(-ox, -oy);
 
-      // Colour by on-screen radius (outer = root/white, centre = heart), so
-      // turning the spiral reads as travelling through the colour bands.
-      const rMax = Math.hypot(w, h) * 0.6;
-      const rMin = 2;
-      const colorAt = (stops: RGB[], r: number) =>
-        ramp(stops, Math.log(Math.max(r, rMin) / rMin) / Math.log(rMax / rMin));
+      // How far through the current turn we are: 0 at rest, peaking mid-turn.
+      const f = p - Math.floor(p);
+      const turning = Math.sin(Math.PI * f);
 
-      const sFrom = p - 3.2;
-      const sTo = p + n + 6;
-      const steps = 520;
-      ctx.lineCap = "round";
-      for (let arm = 0; arm < 2; arm++) {
-        const stops = arm === 0 ? ARM_A_RGB : ARM_B_RGB;
-        let prev = place(g, sFrom);
-        let px = prev.x;
-        let py = prev.y;
-        if (arm === 1) {
-          px = 2 * g.cx - prev.x;
-          py = 2 * g.cy - prev.y;
-        }
-        for (let k = 1; k <= steps; k++) {
-          const s = sFrom + ((sTo - sFrom) * k) / steps;
-          const pt = place(g, s);
-          const x = arm === 0 ? pt.x : 2 * g.cx - pt.x;
-          const y = arm === 0 ? pt.y : 2 * g.cy - pt.y;
-          if (pt.r > rMax * 1.4) {
-            px = x;
-            py = y;
-            prev = pt;
-            continue;
-          }
-          const c = colorAt(stops, pt.r);
-          const fade = Math.min(1, Math.max(0, (x - g.textEdge) / 220));
-          if (fade <= 0) {
-            px = x;
-            py = y;
-            prev = pt;
-            continue;
-          }
-          const alpha = (arm === 0 ? 0.85 : 0.5) * fade * fade;
-          ctx.strokeStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${alpha})`;
-          ctx.lineWidth = Math.max(0.6, pt.r * (arm === 0 ? 0.016 : 0.009));
-          ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(x, y);
-          ctx.stroke();
-          px = x;
-          py = y;
-          prev = pt;
-        }
+      // Entrance: the mark winds upward into place, drawing itself in from
+      // both tips toward the heart while turning to upright, lit as it forms;
+      // then it settles to the quiet ghost. Scrolling back up reverses it.
+      const e = smooth(enter);
+      const entering = e < 1 ? Math.min(1, 1.6 * Math.sin(Math.PI * e)) : 0;
+      const wake = Math.max(turning, entering);
+      const scale = g.R / 84;
+      const toPx = ([x, y]: [number, number]) => [g.cx + (x - 100) * scale, g.cy + (y - 100) * scale];
+
+      // Radiance: the heart glows while it is uncovered mid-turn.
+      if (turning > 0.01) {
+        const bloom = ctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, g.R * 0.55);
+        bloom.addColorStop(0, `rgba(43,196,138,${0.2 * turning})`);
+        bloom.addColorStop(1, "rgba(43,196,138,0)");
+        ctx.fillStyle = bloom;
+        ctx.fillRect(g.cx - g.R, g.cy - g.R, g.R * 2, g.R * 2);
       }
 
-      if (!reduce) {
-        for (const m of motes) {
-          const s = p + m.s;
-          const pt = place(g, s);
-          if (pt.r > rMax || pt.r < 1) continue;
-          const x = m.arm === 0 ? pt.x : 2 * g.cx - pt.x;
-          const y = m.arm === 0 ? pt.y : 2 * g.cy - pt.y;
-          const c = colorAt(m.arm === 0 ? ARM_A_RGB : ARM_B_RGB, pt.r);
-          const twinkle = 0.55 + 0.45 * Math.sin(time / 600 + m.s * 7);
-          const fade = Math.min(1, Math.max(0, (x - g.textEdge) / 220));
-          if (fade <= 0) continue;
-          ctx.fillStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${0.7 * twinkle * fade})`;
-          ctx.beginPath();
-          ctx.arc(x, y, Math.max(0.5, m.size * Math.min(2.2, pt.r * 0.012)), 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
+      // Breath: the swell at the S grows and relaxes on a ~10 s cycle.
+      const breath = reduce ? 0 : (Math.sin((time / 1000) * (Math.PI / 5)) + 1) / 2;
 
-      // Cards.
+      // Two-way flow: light rides the stroke with each moving card.
+      const glows: { at: number; strength: number }[] = [];
+
       cardRefs.current.forEach((card, i) => {
         if (!card) return;
         const s = i - p;
-        const pt = place(g, s);
-        const opacity = s < 0 ? Math.max(0, 1 + s * 2.6) : Math.max(0, 1 - s * 0.32);
-        const tilt = -s * 14;
-        const blur = s > 0.05 ? Math.min(6, s * 3) : 0;
-        card.style.transform = `translate3d(${pt.x - g.cardW / 2}px, ${pt.y - g.cardH / 2}px, 0) rotate(${tilt}deg) scale(${pt.k})`;
+        const d = Math.min(1, Math.abs(s));
+        // s = 1 → red tip (p 0), s = 0 → heart (p 0.5), s = -1 → white tip (p 1).
+        const at = 0.5 - 0.5 * Math.max(-1, Math.min(1, s));
+        const [x, y] = toPx(mark.pointAt(at));
+        const k = 1 - 0.86 * smooth(d);
+        // Incoming cards fade up as they arrive; outgoing ones brighten into
+        // the white light as they leave.
+        const opacity = Math.abs(s) >= 1 ? 0 : 1 - smooth(d) ** 1.4;
+        const light = s < 0 ? 1 + 0.9 * smooth(d) : 1;
+        card.style.transform = `translate3d(${x - g.cardW / 2}px, ${y - g.cardH / 2}px, 0) scale(${k})`;
         card.style.opacity = opacity.toFixed(3);
-        card.style.filter = blur ? `blur(${blur.toFixed(2)}px) saturate(${(1 - Math.min(0.6, s * 0.3)).toFixed(2)})` : "none";
-        card.style.zIndex = String(s < 0 ? 5 : 20 - Math.round(s * 4));
+        card.style.filter = light > 1.001 ? `brightness(${light.toFixed(3)}) saturate(${(2 - light).toFixed(3)})` : "none";
+        card.style.zIndex = String(20 - Math.round(d * 4));
         card.style.pointerEvents = opacity > 0.25 ? "auto" : "none";
-        card.dataset.front = Math.abs(s) < 0.5 ? "true" : "false";
+        card.dataset.front = d < 0.5 ? "true" : "false";
+        if (d > 0.02 && d < 0.98) glows.push({ at, strength: turning });
       });
+
+      // Quiet at rest (a faint ghost), awake while moving between projects.
+      drawMark(ctx, mark, {
+        cx: g.cx,
+        cy: g.cy + (1 - e) * g.R * 0.3,
+        radius: g.R,
+        time,
+        breath,
+        rest: 0.13,
+        wake,
+        reveal: e,
+        rotation: -(1 - e) * Math.PI * 0.9,
+        glows,
+        still: reduce,
+      });
+      // Soft glow around the stroke: gentle at rest, stronger while it moves.
+      bloom(canvas, 0.3 + 0.45 * wake);
 
       if (hintRef.current) {
         hintRef.current.style.opacity = String(Math.max(0, 1 - p * 4));
@@ -324,13 +289,12 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
       const dt = Math.min(64, time - last);
       last = time;
       const t = target();
+      const et = enterTarget();
+      enter = reduce ? et : enter + (et - enter) * (1 - Math.pow(0.0009, dt / 1000));
+      if (Math.abs(et - enter) < 0.0005) enter = et;
       const before = p;
       p = reduce ? t : p + (t - p) * (1 - Math.pow(0.0009, dt / 1000));
       if (Math.abs(t - p) < 0.0005) p = t;
-      if (!reduce) for (const m of motes) {
-        m.s -= m.speed * (dt / 1000);
-        if (m.s < -3) m.s += n + 8;
-      }
       const moving = !reduce || before !== p || dirty;
       if (moving) {
         draw(time);
@@ -365,11 +329,15 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
     draw(performance.now());
     io.observe(section);
     window.addEventListener("resize", resize);
+    // The heading's height can change after web fonts load; re-measure then.
+    const headObserver = new ResizeObserver(() => resize());
+    if (headRef.current) headObserver.observe(headRef.current);
     reduceMq.addEventListener("change", onReduce);
     return () => {
       cancelAnimationFrame(raf);
       io.disconnect();
       window.removeEventListener("resize", resize);
+      headObserver.disconnect();
       reduceMq.removeEventListener("change", onReduce);
     };
   }, [n, stepPx]);
@@ -401,8 +369,8 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
       <div ref={stageRef} className="sg__sticky">
         <canvas ref={canvasRef} className="sg__canvas" aria-hidden="true" />
 
-        <div className="sg__panel">
-          <div className="sg__head">
+        <div ref={panelRef} className="sg__panel">
+          <div ref={headRef} className="sg__head">
             <h2 id="sg-heading" className="sg__heading">
               Selected Work
             </h2>
@@ -515,7 +483,7 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
         </div>
 
         <div ref={hintRef} className="sg__hint" aria-hidden="true">
-          Scroll to turn the spiral <span>↓</span>
+          Scroll to follow the path <span>↓</span>
         </div>
       </div>
     </section>

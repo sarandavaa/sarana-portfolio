@@ -8,7 +8,8 @@ import SpiralGallery, { type GalleryProject } from "@/components/SpiralGallery";
 import "./home.css";
 
 // Accents come from the Two Paths logo's chakra palette.
-const projects: GalleryProject[] = [
+// Set `hidden: true` to take a project out of the gallery without losing it.
+const allProjects: (GalleryProject & { hidden?: boolean })[] = [
   {
     type: "Product Design & Engineering",
     title: "CommonShips",
@@ -42,6 +43,7 @@ const projects: GalleryProject[] = [
     description:
       "Unified a dozen product-specific alert layouts into one mobile-first system that tells you what, when, where, and who at a glance.",
     href: "/work/archive/alert",
+    hidden: true,
     accent: "#FF7A1A",
     cover: {
       kind: "image",
@@ -52,6 +54,8 @@ const projects: GalleryProject[] = [
     },
   },
 ];
+
+const projects: GalleryProject[] = allProjects.filter((p) => !p.hidden);
 
 export default function Home() {
   const hero = useFadeIn<HTMLDivElement>();

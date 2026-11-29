@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import "./Nav.css";
+import { MetalHover } from "./Metal";
 
 const WORK_ITEMS = [
   { href: "/work/sites-redesign", label: "Sites Page Redesign" },
@@ -59,6 +60,7 @@ export default function Nav({
           {...(open ? { "data-nav-menu-open": "" } : {})}
         >
           <div ref={workRef} className="nav-dropdown">
+            <MetalHover className="nav-metal">
             <button
               type="button"
               aria-expanded={workOpen}
@@ -88,11 +90,12 @@ export default function Nav({
                 />
               </svg>
             </button>
+            </MetalHover>
             {workOpen && (
               <div className="nav-dropdown-menu glass">
                 {WORK_ITEMS.map((item) => (
+                  <MetalHover key={item.href} className="nav-metal nav-metal--menu">
                   <Link
-                    key={item.href}
                     href={item.href}
                     className="nav-dropdown-link"
                     onClick={() => {
@@ -102,26 +105,31 @@ export default function Nav({
                   >
                     {item.label}
                   </Link>
+                  </MetalHover>
                 ))}
               </div>
             )}
           </div>
-          <a
-            href="https://claude.ai/artifact/FMvoMiTD9wcwjcC1XHNvEQ"
-            target="_blank"
-            rel="noreferrer"
-            className="nav-link"
-          >
-            Resume
-          </a>
-          <a
-            href="https://www.linkedin.com/in/saranadavaa"
-            target="_blank"
-            rel="noreferrer"
-            className="nav-link"
-          >
-            Linkedin
-          </a>
+          <MetalHover className="nav-metal">
+            <a
+              href="https://claude.ai/artifact/FMvoMiTD9wcwjcC1XHNvEQ"
+              target="_blank"
+              rel="noreferrer"
+              className="nav-link"
+            >
+              Resume
+            </a>
+          </MetalHover>
+          <MetalHover className="nav-metal">
+            <a
+              href="https://www.linkedin.com/in/saranadavaa"
+              target="_blank"
+              rel="noreferrer"
+              className="nav-link"
+            >
+              Linkedin
+            </a>
+          </MetalHover>
         </nav>
       </div>
       <button

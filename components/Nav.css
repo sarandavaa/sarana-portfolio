@@ -113,7 +113,8 @@
   left: 0;
   min-width: 220px;
   padding: 6px;
-  border-radius: 18px;
+  /* Concentric with the pill links inside: their 22px radius + 6px padding. */
+  border-radius: 28px;
   margin-top: 10px;
   z-index: 1001;
 }
@@ -121,7 +122,7 @@
 .nav-dropdown-link {
   display: block;
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: 999px;
   color: inherit;
   font-size: 16px;
   font-weight: 300;
@@ -166,7 +167,7 @@
 
   .nav-dropdown-link {
     color: inherit;
-    border-radius: 0;
+    border-radius: 999px;
   }
 
   /* Open mobile menu: every item is its own full-width row instead of
@@ -285,7 +286,8 @@
   left: 0;
   right: 0;
   margin: 8px 12px 0;
-  border-radius: 24px;
+  /* Concentric with the rows inside: their 30px radius + 12px padding. */
+  border-radius: 42px;
   text-align: center;
   overflow: visible;
   min-width: 200px;
@@ -294,7 +296,7 @@
 /* Each row (the .nav-dropdown wrapper, or a .nav-link) is its own glass
    chip on top of the blurred panel, instead of one undifferentiated sheet. */
 [data-nav-menu-open] > * {
-  border-radius: 14px;
+  border-radius: 30px;
   background: rgba(255, 255, 255, 0.08);
   transition: background-color var(--dur-1, 180ms) var(--ease-out, ease);
 }
@@ -329,5 +331,29 @@
   .name-logo {
     font-size: 18px;
     white-space: nowrap;
+  }
+}
+/* Hover metal around nav items (components/Metal.tsx). Dropdown links, and
+   every item in the open mobile menu, keep their full width inside it. */
+.nav-metal--menu {
+  display: flex;
+  width: 100%;
+}
+
+.nav-metal--menu .metal-fx-content > *,
+.nav-metal--menu > .nav-dropdown-link {
+  flex: 1;
+}
+
+@media screen and (max-width: 991px) {
+  .nav-menu .nav-metal {
+    display: flex;
+    width: 100%;
+  }
+
+  .nav-menu .nav-metal .metal-fx-content > *,
+  .nav-menu .nav-metal > .nav-link,
+  .nav-menu .nav-metal > .nav-dropdown-toggle {
+    flex: 1;
   }
 }

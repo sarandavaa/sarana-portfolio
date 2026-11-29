@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import FlowField from "@/components/FlowField";
 import { useFadeIn } from "@/components/FadeIn";
 import SpiralGallery, { type GalleryProject } from "@/components/SpiralGallery";
+import { MetalHover, MetalPrimary } from "@/components/Metal";
 import "./home.css";
 
 // Accents come from the Two Paths logo's chakra palette.
@@ -77,12 +78,16 @@ export default function Home() {
                   plus the range to prototype it myself.
                 </p>
                 <div className="home-hero__actions">
-                  <a href="#contact" className="home-hero-btn home-hero-btn--primary glass glass--prominent">
-                    Contact <span aria-hidden="true">→</span>
-                  </a>
-                  <a href="#work" className="home-hero-btn glass">
-                    View work
-                  </a>
+                  <MetalPrimary>
+                    <a href="#contact" className="button button--primary glass glass--prominent">
+                      Contact <span className="button__arrow" aria-hidden="true">→</span>
+                    </a>
+                  </MetalPrimary>
+                  <MetalHover>
+                    <a href="#work" className="button glass">
+                      View work
+                    </a>
+                  </MetalHover>
                 </div>
               </div>
             </div>
@@ -94,22 +99,26 @@ export default function Home() {
                 <h2 className="home-contact__label">Contact</h2>
                 <p className="home-contact__sub">Based in San Francisco, CA</p>
                 <div className="home-contact__links">
-                  <a
-                    href="https://www.linkedin.com/in/saranadavaa"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="home-cta-pill"
-                  >
-                    LinkedIn <span aria-hidden="true">→</span>
-                  </a>
-                  <a
-                    href="https://claude.ai/artifact/FMvoMiTD9wcwjcC1XHNvEQ"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="home-cta-ghost"
-                  >
-                    View resume
-                  </a>
+                  <MetalPrimary>
+                    <a
+                      href="https://www.linkedin.com/in/saranadavaa"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="button button--primary glass glass--prominent"
+                    >
+                      LinkedIn <span className="button__arrow" aria-hidden="true">→</span>
+                    </a>
+                  </MetalPrimary>
+                  <MetalHover>
+                    <a
+                      href="https://claude.ai/artifact/FMvoMiTD9wcwjcC1XHNvEQ"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="button glass"
+                    >
+                      View resume
+                    </a>
+                  </MetalHover>
                 </div>
               </div>
             </section>

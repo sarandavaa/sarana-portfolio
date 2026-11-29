@@ -1,10 +1,7 @@
 /* Home page only — imported solely by app/page.tsx. All class names below
    are new and don't exist anywhere in the Webflow-generated stylesheets,
-   so nothing here can leak into the still-legacy case study pages.
-   (.project-row and its descendants are the exception — that design is
-   shared with the case-study "Next Project" card, so it lives in
-   components/ProjectRow.css, imported directly by components/ProjectRow.tsx
-   instead of duplicated here.) */
+   so nothing here can leak into the still-legacy case study pages. Buttons
+   use the shared system in app/styles/theme.css. */
 
 /* Full-bleed wrapper: sits inside .ambient-wrap (z-index:1), which stacks
    above the flow-field canvas (z-index:0) — so this must stay transparent,
@@ -95,74 +92,6 @@
   flex-wrap: wrap;
 }
 
-.home-cta-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  color: #0e0e0c;
-  background: var(--on-black);
-  border-radius: 999px;
-  padding: 14px 24px;
-  text-decoration: none;
-  transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
-}
-
-.home-cta-pill:hover {
-  background: var(--accent-light);
-  transform: translateY(-1px);
-}
-
-.home-cta-ghost {
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--on-black);
-  text-decoration: none;
-  border-bottom: 1px solid var(--on-black-muted);
-  padding-bottom: 2px;
-  transition: border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
-}
-
-.home-cta-ghost:hover {
-  color: var(--accent-light);
-  border-color: var(--accent-light);
-}
-
-/* Hero buttons in liquid glass (the .glass material lives in theme.css).
-   Their own class, so the Contact section's solid buttons stay as they are. */
-.home-hero-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  color: #f6f5f0;
-  border-radius: 999px;
-  padding: 14px 24px;
-  text-decoration: none;
-}
-
-.home-hero-btn--primary {
-  --glass-tint: var(--accent-light);
-}
-
-.home-hero-btn:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-  transform: translateY(-1px);
-}
-
-.home-hero-btn--primary:hover {
-  background-color: color-mix(in srgb, var(--accent-light) 45%, transparent);
-}
-
-.home-hero-btn:focus-visible {
-  outline: 2px solid #f6f5f0;
-  outline-offset: 3px;
-}
 
 /* Keeps the navbar (components/Nav.css, pure #000 by default) matching
    this page's black void instead of reading as a visibly different

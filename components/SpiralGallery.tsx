@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import "./SpiralGallery.css";
+import { MetalHover, MetalPrimary } from "./Metal";
 import { bloom, createMark, drawMark } from "./twoPaths";
 
 /**
@@ -96,7 +97,7 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
   const hintRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
 
@@ -379,6 +380,7 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
               <ol className="sg__index">
                 {projects.map((p, i) => (
                   <li key={p.href}>
+                    <MetalHover>
                     <button
                       type="button"
                       className={i === active ? "glass sg__index-item is-active" : "glass sg__index-item"}
@@ -394,6 +396,7 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
                         {p.title}
                       </span>
                     </button>
+                    </MetalHover>
                   </li>
                 ))}
               </ol>
@@ -409,17 +412,20 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
             <h3 className="sg__title">{project.title}</h3>
             <div className="sg__company">{project.company}</div>
             <p className="sg__desc">{project.description}</p>
-            <Link href={project.href} className="glass glass--prominent sg__cta">
-              View project <span aria-hidden="true">→</span>
-            </Link>
+            <MetalPrimary>
+              <Link href={project.href} className="button button--primary glass glass--prominent">
+                View project <span className="button__arrow" aria-hidden="true">→</span>
+              </Link>
+            </MetalPrimary>
           </div>
         </div>
 
+        {/* Positioned from JS (inline transform) beside the front card. */}
+        <div ref={nextRef} className="sg__next">
+        <MetalHover variant="circle">
         <button
-          ref={nextRef}
           type="button"
-          className={active === n - 1 ? "glass glass--prominent sg__next is-restart" : "glass glass--prominent sg__next"}
-          style={{ ["--accent" as string]: projects[active === n - 1 ? 0 : active + 1].accent }}
+          className={active === n - 1 ? "button button--icon glass is-restart" : "button button--icon glass"}
           onClick={() => {
             const from = base();
             goTo(from >= n - 1 ? 0 : from + 1);
@@ -432,6 +438,8 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
         >
           {active === n - 1 ? <RestartIcon /> : <ArrowIcon dir="right" />}
         </button>
+        </MetalHover>
+        </div>
 
         {/* Announces the project change for screen readers when the arrows,
             pills or arrow keys turn the spiral. */}

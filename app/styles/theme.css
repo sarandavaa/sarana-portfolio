@@ -316,3 +316,133 @@ html {
     display: none;
   }
 }
+
+/* ---- Buttons ----
+   One system for every button on the site, all in liquid glass (.glass),
+   with liquid metal from components/Metal.tsx:
+   - Primary   `button button--primary glass glass--prominent`, wrapped in
+               <MetalPrimary> (metal ring always on). At most one per screen.
+   - Secondary `button glass`, wrapped in <MetalHover>
+   - Icon      `button button--icon glass` (a circle; give it an aria-label),
+               wrapped in <MetalHover variant="circle">
+   Nav items and the pager get <MetalHover> too. Footer and case-study back
+   links stay plain text. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 14px 24px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  color: #f6f5f0;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.button--primary:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.button:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.button:focus-visible {
+  outline: 2px solid #f6f5f0;
+  outline-offset: 3px;
+}
+
+/* Arrow inside a button nudges forward on hover. */
+.button__arrow {
+  display: inline-block;
+  transition: transform var(--dur-1, 180ms) var(--ease-out, ease);
+}
+
+.button:hover .button__arrow {
+  transform: translateX(4px);
+}
+
+.button--icon {
+  width: 56px;
+  height: 56px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+
+@media (max-width: 899px) {
+  .button--icon {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ---- Metal (components/Metal.tsx) ----
+   The wrapper hugs its child; the plain-child placeholder before mount
+   matches it. */
+.metal {
+  display: inline-flex;
+  border-radius: 999px;
+}
+
+/* Primary (always on): metal-fx paints its ring behind the button, about 3px
+   wide; inset the glass so it sits inside the ring instead of covering it. */
+.metal-fx-root:not(.metal--hover) .button {
+  clip-path: inset(3px round 999px);
+}
+
+/* Hover: the metal layers are hidden at rest and fade in on hover or keyboard
+   focus (data-on), while the child eases inward to reveal the ring. */
+/* metal-fx fills its wrapper with a dark surface; a hover-only ring sits
+   around elements that keep their own look, so the wrapper stays clear. */
+.metal-fx-root.metal--hover {
+  background: transparent !important;
+}
+
+.metal--hover .metal-fx-canvas,
+.metal--hover .metal-fx-glow-svg,
+.metal--hover .metal-fx-glow-env {
+  transition: opacity 350ms var(--ease-out, ease);
+}
+
+.metal--hover:not([data-on]) .metal-fx-canvas,
+.metal--hover:not([data-on]) .metal-fx-glow-svg,
+.metal--hover:not([data-on]) .metal-fx-glow-env {
+  opacity: 0 !important;
+}
+
+/* metal-fx also draws a faint rim and inner shade on the wrapper itself. */
+.metal--hover:not([data-on])::before,
+.metal--hover:not([data-on])::after {
+  box-shadow: none !important;
+}
+
+/* Glass children have their own fill, which would cover the ring: they ease
+   inward to sit inside it. Plain links (nav) have no fill and stay as they are. */
+.metal--hover .metal-fx-content > .glass {
+  clip-path: inset(0 round 999px);
+  transition: clip-path 300ms var(--ease-out, ease);
+}
+
+.metal--hover[data-on] .metal-fx-content > .glass {
+  clip-path: inset(3px round 999px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metal--hover .metal-fx-canvas,
+  .metal--hover .metal-fx-glow-svg,
+  .metal--hover .metal-fx-glow-env,
+  .metal--hover .metal-fx-content > .glass {
+    transition: none;
+  }
+}

@@ -211,33 +211,6 @@
   margin: 0 0 32px;
 }
 
-.sg__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2, 8px);
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  border-radius: 999px;
-  padding: 14px 24px;
-  text-decoration: none;
-  --glass-tint: var(--accent);
-}
-
-.sg__cta:hover {
-  --glass-tint: color-mix(in srgb, var(--accent) 100%, white 10%);
-  background-color: color-mix(in srgb, var(--accent) 35%, transparent);
-  transform: translateY(-1px);
-}
-
-.sg__cta span {
-  transition: transform var(--dur-1, 180ms) var(--ease-out, ease);
-}
-
-.sg__cta:hover span {
-  transform: translateX(4px);
-}
-
 /* Pager under the heading: 01 02 03. Each pill turns the spiral to that
    project; Left/Right/Home/End work while focus is inside. */
 .sg__pager {
@@ -315,46 +288,29 @@
   outline-offset: 3px;
 }
 
-/* Next arrow, parked beside the front card (positioned from JS). Solid
-   and large so it reads as the obvious way forward. */
+/* Next arrow: an icon button (theme.css) inside a wrapper parked beside the
+   front card; the wrapper's position comes from JS as an inline transform. */
 .sg__next {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 32;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border-radius: 50%;
-  cursor: pointer;
-  --glass-tint: var(--accent);
 }
 
 .sg__next svg {
   transition: transform var(--dur-1, 180ms) var(--ease-out, ease);
 }
 
-.sg__next:hover {
-  background-color: color-mix(in srgb, var(--accent) 40%, transparent);
-}
-
-.sg__next:not(.is-restart):hover svg {
+.sg__next .button:not(.is-restart):hover svg {
   transform: translateX(3px);
 }
 
-.sg__next.is-restart:hover svg {
+.sg__next .is-restart:hover svg {
   transform: rotate(-40deg);
 }
 
-.sg__next:active svg {
+.sg__next .button:active svg {
   transform: scale(0.9);
-}
-
-.sg__next:focus-visible {
-  outline: 2px solid #f3f1e9;
-  outline-offset: 4px;
 }
 
 /* Visually hidden, still read by screen readers. */
@@ -441,11 +397,6 @@
     overflow: hidden;
   }
 
-  .sg__cta {
-    padding: 12px 20px;
-    font-size: 14px;
-  }
-
   .sg__pager {
     gap: 4px;
   }
@@ -464,10 +415,6 @@
     display: none;
   }
 
-  .sg__next {
-    width: 48px;
-    height: 48px;
-  }
 
   .sg__hint {
     display: none;

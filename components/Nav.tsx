@@ -55,7 +55,7 @@ export default function Nav({
         </div>
         <nav
           role="navigation"
-          className="nav-menu"
+          className="nav-menu glass"
           {...(open ? { "data-nav-menu-open": "" } : {})}
         >
           <div ref={workRef} className="nav-dropdown">
@@ -89,7 +89,7 @@ export default function Nav({
               </svg>
             </button>
             {workOpen && (
-              <div className="nav-dropdown-menu">
+              <div className="nav-dropdown-menu glass">
                 {WORK_ITEMS.map((item) => (
                   <Link
                     key={item.href}
@@ -129,8 +129,7 @@ export default function Nav({
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={open ? "nav-toggle is-open" : "nav-toggle"}
-        style={open ? undefined : { background: "transparent", border: "none" }}
+        className={open ? "nav-toggle glass is-open" : "nav-toggle glass"}
       >
         <div className="nav-menu-icon" />
       </button>

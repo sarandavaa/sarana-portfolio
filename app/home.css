@@ -131,19 +131,37 @@
   border-color: var(--accent-light);
 }
 
-/* ---- selected work : black, pinned 01/02 stepper ----
-   Full-bleed black section whose rounded top corners + negative margin pull
-   it up over the hero as you scroll (cloudstudio.es's "peel" effect). This
-   is homepage-only markup/CSS — distinct from the shared
-   components/ProjectRow.(tsx|css), which stays untouched so case-study
-   "Next Project" cards keep their current light styling. */
+/* Hero buttons in liquid glass (the .glass material lives in theme.css).
+   Their own class, so the Contact section's solid buttons stay as they are. */
+.home-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: #f6f5f0;
+  border-radius: 999px;
+  padding: 14px 24px;
+  text-decoration: none;
+}
 
-.home-work {
-  position: relative;
-  background: #131315;
+.home-hero-btn--primary {
+  --glass-tint: var(--accent-light);
+}
 
-  --panel-pink: #f6d2e4;
-  --panel-blue: #c7e3fb;
+.home-hero-btn:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.home-hero-btn--primary:hover {
+  background-color: color-mix(in srgb, var(--accent-light) 45%, transparent);
+}
+
+.home-hero-btn:focus-visible {
+  outline: 2px solid #f6f5f0;
+  outline-offset: 3px;
 }
 
 /* Keeps the navbar (components/Nav.css, pure #000 by default) matching
@@ -154,231 +172,7 @@
   background-color: #000000;
 }
 
-.home-work__inner {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: var(--space-10) 40px 0;
-}
-
-.home-work__label {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 2.4rem;
-  letter-spacing: -0.01em;
-  color: var(--on-black);
-  margin: 0 0 var(--space-9);
-}
-
-.work-steps {
-  display: flex;
-  flex-direction: column;
-}
-
-.work-step {
-  /* A step's "dwell" (how long it stays pinned) is its own height minus
-     the 100vh sticky panel — and that dwell has to be long enough to
-     fully contain the *next* step's entire rise (always exactly 100vh,
-     the viewport height, regardless of margin — see the margin comment
-     below) with room on both sides, or this step unsticks and starts
-     scrolling away mid-rise instead of staying put until fully covered. */
-  position: relative;
-  min-height: 240vh;
-}
-
-.work-step:last-child {
-  min-height: 100vh;
-}
-
-.work-step:not(:first-child) {
-  /* This has to be a large, viewport-relative overlap (not a cosmetic few
-     pixels) because of how position:sticky actually behaves: before a step
-     "catches" at top:0 it's still in normal flow, sliding up with scroll
-     like any content — and that rise always takes exactly 100vh of scroll
-     (the viewport height) to complete, no matter the margin.
-     This must be *exactly* -100vh (one step's own base height), not more:
-     a larger value (e.g. -110vh) leaves the previous step's own box
-     reaching 10vh past where this one ends — invisible for a step with
-     something after it to cover that excess, but for the *last* step,
-     nothing does, so the previous step's un-stuck fallback content peeks
-     out below this one, right before the footer. At exactly -100vh, this
-     step's box ends in exactly the same place the previous step's box
-     does, so there's no leftover to peek out. */
-  margin-top: -100vh;
-}
-
-.work-step__sticky {
-  position: sticky;
-  top: 0;
-  min-height: 100vh;
-  display: flex;
-}
-
-.work-step__panel {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  border-radius: 48px 48px 0 0;
-  padding: 64px 0;
-}
-
-.work-step__panel.is-pink {
-  background: var(--panel-pink);
-}
-
-.work-step__panel.is-blue {
-  background: var(--panel-blue);
-}
-
-/* Both panels are light again (not the earlier saturated #9c27b0/#03a9f4
-   pass), closer to the site's own light theme than to the black void — so
-   back to the dark-ink tokens the rest of the light theme already uses,
-   not the on-black tokens the hero/footer use against the black void. */
-.work-step__index {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-body);
-  font-size: 13px;
-  color: var(--ink-muted);
-  margin-bottom: 28px;
-  letter-spacing: 0.04em;
-}
-
-.work-step__index .is-active {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.work-step__index-line {
-  width: 28px;
-  height: 1px;
-  background: var(--ink-muted);
-}
-
-.work-step__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 64px;
-  align-items: center;
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 40px;
-}
-
-.work-step__type {
-  font-family: var(--font-body);
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-  margin-bottom: 22px;
-}
-
-.work-step__title {
-  font-family: var(--font-display);
-  font-size: 2.1rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  margin: 0 0 14px;
-}
-
-.work-step__company {
-  font-family: var(--font-body);
-  font-size: 14px;
-  color: var(--ink-muted);
-  margin: 0 0 28px;
-}
-
-.work-step__desc {
-  font-family: var(--font-body);
-  font-size: 17px;
-  color: var(--ink-muted);
-  max-width: 38ch;
-  line-height: 1.6;
-  margin: 0 0 32px;
-  white-space: pre-line;
-}
-
-.work-step__meta {
-  font-size: 15px;
-}
-
-.work-step__cta {
-  /* Same solid pill as .home-cta-pill in the hero — dark pill + light
-     text, since (unlike the black hero) these panels are light pastel,
-     so the pairing flips to stay a solid, high-contrast primary button. */
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--paper);
-  background: var(--ink);
-  border-radius: 999px;
-  padding: 14px 24px;
-  text-decoration: none;
-  transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
-}
-
-.work-step__cta:hover {
-  background: var(--accent-light);
-  transform: translateY(-1px);
-}
-
-.work-step__cta.is-disabled {
-  background: rgba(58, 59, 66, 0.12);
-  color: var(--ink-muted);
-  cursor: default;
-}
-
-.work-step__cta.is-disabled:hover {
-  background: rgba(58, 59, 66, 0.12);
-  transform: none;
-}
-
-.work-step__arrow {
-  display: inline-block;
-  transition: transform var(--dur-1) var(--ease-out);
-}
-
-.work-step__cta:hover .work-step__arrow {
-  transform: translateX(5px);
-}
-
-.work-step__visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-}
-
-.work-step__visual img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
-  box-shadow: 0 30px 70px rgba(58, 59, 66, 0.25);
-}
-
-.work-step__placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 320px;
-  box-sizing: border-box;
-  border-radius: 14px;
-  border: 1.5px dashed rgba(58, 59, 66, 0.25);
-  color: var(--ink-muted);
-  font-family: var(--font-body);
-  font-size: 13px;
-  text-align: center;
-  padding: 24px;
-}
+/* Selected Work lives in components/SpiralGallery.(tsx|css). */
 
 /* ---- contact ----
    Sits in the same black void as the hero and the gaps around the work
@@ -416,32 +210,6 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 900px) {
-  .work-step {
-    min-height: auto;
-  }
-
-  .work-step:not(:first-child) {
-    margin-top: -28px;
-  }
-
-  .work-step__sticky {
-    position: relative;
-    top: auto;
-    min-height: auto;
-  }
-
-  .work-step__panel {
-    border-radius: 28px 28px 0 0;
-    padding: 48px 0;
-  }
-
-  .work-step__grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-}
-
 @media (max-width: 640px) {
   .home-hero {
     min-height: calc(100vh - 80px);
@@ -449,7 +217,6 @@
   }
 
   .home-hero__content,
-  .home-work__inner,
   .home-contact__inner {
     padding-left: 20px;
     padding-right: 20px;

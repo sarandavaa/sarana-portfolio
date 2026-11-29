@@ -112,11 +112,9 @@
   top: 100%;
   left: 0;
   min-width: 220px;
-  margin-top: 6px;
   padding: 6px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px);
+  border-radius: 18px;
+  margin-top: 10px;
   z-index: 1001;
 }
 
@@ -147,14 +145,23 @@
     background-color: transparent;
   }
 
-  .nav-dropdown-menu {
+  /* Inside the (already glass) mobile panel the submenu is a plain list,
+     not a second pane of glass. */
+  .nav-dropdown-menu,
+  .nav-dropdown-menu.glass {
     position: static;
     min-width: 0;
     margin-top: 0;
     padding: 0;
     border-radius: 0;
     background: transparent;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .nav-dropdown-menu.glass::before {
+    display: none;
   }
 
   .nav-dropdown-link {
@@ -182,6 +189,40 @@
   display: block;
 }
 
+/* Desktop: the links sit together in one liquid-glass capsule (.glass in
+   theme.css). Each item highlights as a pill on hover instead of turning
+   bold, so the capsule never changes width. */
+@media screen and (min-width: 992px) {
+  .nav-menu.glass {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 999px;
+    align-self: center;
+  }
+
+  .nav-menu.glass .nav-link {
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 400;
+    transition: background-color var(--dur-1, 180ms) var(--ease-out, ease);
+  }
+
+  .nav-menu.glass .nav-link:hover,
+  .nav-menu.glass .nav-link:active,
+  .nav-menu.glass .nav-link.is-open {
+    font-weight: 400;
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .nav-menu.glass .nav-link:focus-visible {
+    outline: 2px solid #f6f5f0;
+    outline-offset: 2px;
+  }
+}
+
 .nav-toggle {
   display: none;
   border: 0;
@@ -197,9 +238,24 @@
   outline: 0;
 }
 
-.nav-toggle.is-open {
-  background-color: #c8c8c8;
+.nav-toggle.glass {
+  display: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  align-self: center;
+}
+
+.nav-toggle.glass.is-open {
+  background-color: rgba(255, 255, 255, 0.18);
   color: #fff;
+}
+
+.nav-toggle.glass:focus-visible {
+  outline: 2px solid #f6f5f0;
+  outline-offset: 3px;
 }
 
 .nav-menu-icon {
@@ -228,10 +284,8 @@
   top: 100%;
   left: 0;
   right: 0;
-  background: rgba(20, 20, 22, 0.55);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  margin: 8px 12px 0;
+  border-radius: 24px;
   text-align: center;
   overflow: visible;
   min-width: 200px;
@@ -255,8 +309,9 @@
     display: none;
   }
 
-  .nav-toggle {
-    display: block;
+  .nav-toggle,
+  .nav-toggle.glass {
+    display: grid;
   }
 }
 

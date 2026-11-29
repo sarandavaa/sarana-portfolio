@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import "./Nav.css";
 
 const WORK_ITEMS = [
@@ -40,6 +41,15 @@ export default function Nav({
             aria-current={current === "home" ? "page" : undefined}
             className={current === "home" ? "name-logo is-current" : "name-logo"}
           >
+            <Image
+              src="/sarana-logo/svg/mark-color-small-for-dark-bg.svg"
+              alt=""
+              width={40}
+              height={40}
+              unoptimized
+              priority
+              className="name-logo-icon"
+            />
             Sarana Davaa
           </Link>
         </div>

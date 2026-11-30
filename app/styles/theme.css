@@ -327,6 +327,68 @@ html {
                wrapped in <MetalHover variant="circle">
    Nav items and the pager get <MetalHover> too. Footer and case-study back
    links stay plain text. */
+/* Buttons get a quieter, slower-moving version of the glass fill: the ring
+   from Metal.tsx is the thing that should read as alive, so the fill backs
+   off its peak brightness and its highlight drifts like light through liquid
+   instead of sitting fixed — same material, less flat, less shouting. */
+.button.glass {
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.04) 42%,
+      rgba(255, 255, 255, 0.02) 58%,
+      rgba(255, 255, 255, 0.06) 100%
+    ),
+    color-mix(in srgb, var(--glass-tint) 22%, rgba(22, 22, 26, 0.42));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 0 18px rgba(255, 255, 255, 0.05),
+    0 8px 28px -10px rgba(0, 0, 0, 0.6);
+}
+
+.button.glass--prominent {
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.1) 45%,
+      rgba(255, 255, 255, 0.08) 60%,
+      rgba(255, 255, 255, 0.14) 100%
+    ),
+    color-mix(in srgb, var(--glass-tint) 30%, rgba(40, 40, 46, 0.5));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 0 22px rgba(255, 255, 255, 0.08),
+    0 12px 32px -10px rgba(0, 0, 0, 0.7);
+}
+
+.button.glass::before {
+  background-size: 220% 220%;
+  background-repeat: no-repeat;
+  animation: glass-liquid-drift 11s ease-in-out infinite;
+}
+
+@keyframes glass-liquid-drift {
+  0%,
+  100% {
+    background-position: 10% 0%;
+  }
+  50% {
+    background-position: 75% 55%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button.glass::before {
+    animation: none;
+  }
+}
+
 .button {
   display: inline-flex;
   align-items: center;

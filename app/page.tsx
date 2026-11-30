@@ -71,11 +71,9 @@ export default function Home() {
             <div className="home-hero">
               <div ref={hero.ref} style={hero.style} className="home-hero__content">
                 <p className="home-hero__eyebrow">San Francisco, Bay Area</p>
-                <h1 className="home-hero__headline">Product designer</h1>
-                <h1 className="home-hero__headline">who also builds.</h1>
+                <h1 className="home-hero__headline">Product designer.</h1>
                 <p className="home-hero__body">
-                  Design backed by fast, real feedback loops — talking to users, testing, adjusting —
-                  plus the range to prototype it myself.
+                  I work with people I respect and like, on things that benefit everyone.
                 </p>
                 <div className="home-hero__actions">
                   <MetalPrimary>

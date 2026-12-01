@@ -3,8 +3,18 @@
    component maps scroll position onto the spiral. */
 
 .sg {
+  /* Scroll spent on each project (STEP_VH / STEP_VH_MOBILE in the
+     component); --sg-steps is set inline from the number of projects. */
+  --sg-step: 95vh;
   position: relative;
+  height: calc(100vh + var(--sg-steps, 1) * var(--sg-step));
   color: var(--on-black, #f3f1e9);
+}
+
+@media (max-width: 899px) {
+  .sg {
+    --sg-step: 125vh;
+  }
 }
 
 .sg__sticky {

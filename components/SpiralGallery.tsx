@@ -43,8 +43,14 @@ export type GalleryProject = {
   cover: GalleryCover;
 };
 
-/** Scroll distance (in viewport heights) spent on each project. */
+/** Scroll distance (in viewport heights) spent on each project. Longer on
+ * phones, so a flick of the thumb doesn't rush past the motion. Keep in step
+ * with --sg-step in SpiralGallery.css. */
 const STEP_VH = 95;
+const STEP_VH_MOBILE = 125;
+const MOBILE_MAX = 899;
+/** How long the arrow, pills and arrow keys take to turn one project. */
+const TURN_MS = 3000;
 /** Extra dwell before the first and after the last project, in steps. */
 const EDGE = 0.35;
 /** Holds still around each whole project, then eases to the next. */
@@ -75,8 +81,11 @@ type Geometry = {
 function geometry(w: number, h: number, contentMid = h * 0.5): Geometry {
   const mobile = w < 900;
   if (mobile) {
-    const R = Math.min(w * 0.46, h * 0.27);
-    const cardW = Math.min(w * 0.8, R * 1.6);
+    // The card is kept well inside the mark so its arms show around it and
+    // the travel along the spiral reads; the next arrow sits in the right
+    // margin beside it (16px gutter + 48px button + 10px gap each side).
+    const R = Math.min(w * 0.47, h * 0.28);
+    const cardW = Math.min(w - 2 * 74, R * 1.36);
     return { cx: w * 0.5, cy: h * 0.37, R, cardW, cardH: cardW * 0.625, mobile };
   }
   const container = Math.min(w, 1280);
@@ -156,28 +165,69 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
 
-  const stepPx = useCallback(() => (window.innerHeight * STEP_VH) / 100, []);
+  const stepPx = useCallback(
+    () =>
+      (window.innerHeight * (window.innerWidth <= MOBILE_MAX ? STEP_VH_MOBILE : STEP_VH)) / 100,
+    []
+  );
 
-  // Where an in-flight arrow/pill scroll is heading, so pressing "next" twice
+  // Where an in-flight arrow/pill turn is heading, so pressing "next" twice
   // quickly moves two projects instead of re-targeting the same one.
-  const pendingRef = useRef<{ index: number; at: number } | null>(null);
+  const pendingRef = useRef<{ index: number; until: number } | null>(null);
+  const turnRef = useRef<{ raf: number; stop: () => void } | null>(null);
 
+  // Turns the spiral by scrolling the page ourselves, slowly enough for the
+  // whole motion to show: the departure wave, the travel along the spiral and
+  // the arrival wave each get about a third of the turn. (The browser's own
+  // smooth scroll covers a project in well under a second.) A wheel or touch
+  // from the visitor hands control straight back to them.
   const goTo = useCallback(
     (index: number) => {
       const el = sectionRef.current;
       if (!el) return;
       const i = Math.min(n - 1, Math.max(0, index));
-      pendingRef.current = { index: i, at: performance.now() };
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const top = el.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: top + (i + EDGE) * stepPx(), behavior: reduce ? "auto" : "smooth" });
+      const to = top + (i + EDGE) * stepPx();
+      const from = window.scrollY;
+      turnRef.current?.stop();
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce || Math.abs(to - from) < 2) {
+        pendingRef.current = null;
+        window.scrollTo({ top: to, behavior: "instant" });
+        return;
+      }
+      // About TURN_MS for one project; further jumps add a little each.
+      const steps = Math.abs(to - from) / stepPx();
+      const duration = TURN_MS * Math.min(1, steps) + 900 * Math.max(0, steps - 1);
+      const start = performance.now();
+      pendingRef.current = { index: i, until: start + duration };
+      const ease = (x: number) => (1 - Math.cos(Math.PI * x)) / 2;
+      const stop = () => {
+        if (!turnRef.current) return;
+        cancelAnimationFrame(turnRef.current.raf);
+        window.removeEventListener("wheel", stop);
+        window.removeEventListener("touchstart", stop);
+        turnRef.current = null;
+        pendingRef.current = null;
+      };
+      const frame = (now: number) => {
+        const x = Math.min(1, (now - start) / duration);
+        window.scrollTo({ top: from + (to - from) * ease(x), behavior: "instant" });
+        if (x < 1 && turnRef.current) turnRef.current.raf = requestAnimationFrame(frame);
+        else stop();
+      };
+      turnRef.current = { raf: requestAnimationFrame(frame), stop };
+      window.addEventListener("wheel", stop, { passive: true });
+      window.addEventListener("touchstart", stop, { passive: true });
     },
     [n, stepPx]
   );
 
+  useEffect(() => () => turnRef.current?.stop(), []);
+
   const base = () => {
     const pending = pendingRef.current;
-    return pending && performance.now() - pending.at < 1500 ? pending.index : activeRef.current;
+    return pending && performance.now() < pending.until ? pending.index : activeRef.current;
   };
 
   useEffect(() => {
@@ -225,8 +275,8 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
       if (btn) {
         const size = g.mobile ? 48 : 56;
         const cardRight = g.cx + g.cardW / 2;
-        // Desktop: a clear gap to the right of the card. Mobile: straddling its edge.
-        const x = g.mobile ? cardRight - size * 0.6 : cardRight + 44;
+        // A clear gap to the right of the card; on phones, in the right margin.
+        const x = g.mobile ? w - 16 - size : cardRight + 44;
         btn.style.transform = `translate3d(${x}px, ${g.cy - size / 2}px, 0)`;
       }
       for (const card of cardRefs.current) {
@@ -468,7 +518,7 @@ export default function SpiralGallery({ projects }: { projects: GalleryProject[]
       className="sg"
       id="work"
       aria-labelledby="sg-heading"
-      style={{ height: `calc(100vh + ${(n - 1 + EDGE * 2) * STEP_VH}vh)` }}
+      style={{ ["--sg-steps" as string]: n - 1 + EDGE * 2 }}
     >
       <div ref={stageRef} className="sg__sticky">
         <canvas ref={canvasRef} className="sg__canvas" aria-hidden="true" />

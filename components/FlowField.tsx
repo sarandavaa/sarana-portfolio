@@ -17,6 +17,10 @@ interface Particle {
   vx: number;
   vy: number;
   seed: number;
+  /** Per-bird pace multiplier — no two move at exactly the same speed. */
+  pace: number;
+  /** Per-bird wander frequency — each meanders on its own rhythm. */
+  wander: number;
   color: RGB;
   trail: { x: number; y: number }[];
 }
@@ -172,7 +176,14 @@ export default function FlowField({
       [224, 163, 57],
     ];
 
-    const TRAIL_LEN = 7;
+    // Longer trail than before so the streaks keep roughly the same visual
+    // length now that each bird covers less ground per frame.
+    const TRAIL_LEN = 10;
+    // Base distance covered per frame. Slow enough to read as gliding.
+    const BIRD_SPEED = 0.7;
+    // How quickly a bird's heading eases toward where it wants to go. Low =
+    // more momentum, wide arcing turns instead of twitchy corrections.
+    const BIRD_TURN = 0.035;
     const FLOCK_RADIUS = 55;
     let particles: Particle[] = [];
     function initParticles() {
@@ -190,6 +201,8 @@ export default function FlowField({
           vx: Math.cos(a0),
           vy: Math.sin(a0),
           seed: Math.random() * 1000,
+          pace: 0.75 + Math.random() * 0.5,
+          wander: 0.7 + Math.random() * 0.6,
           color: PALETTE[i % PALETTE.length],
           trail,
         });
@@ -670,7 +683,8 @@ export default function FlowField({
       for (let i = 0; i < n; i++) {
         const p = particles[i];
 
-        const angle = fieldAngle(p.x, p.y, t * 40);
+        // The wind itself shifts slowly, like weather rather than gusts.
+        const angle = fieldAngle(p.x, p.y, t * 22);
         const baseVX = Math.cos(angle);
         const baseVY = Math.sin(angle);
 
@@ -694,22 +708,28 @@ export default function FlowField({
         let desiredVX = baseVX;
         let desiredVY = baseVY;
         if (neighborCount > 0) {
-          const flockStrength = 0.5 + 0.5 * Math.sin(t * 30 + p.seed);
+          // The pull to flock with neighbors swells and fades over ~6s, so
+          // groups gather and loosen gradually like a murmuration.
+          const flockStrength = 0.5 + 0.5 * Math.sin(t * 10 + p.seed);
           nvx /= neighborCount;
           nvy /= neighborCount;
           desiredVX = lerp(baseVX, nvx, 0.55 * flockStrength);
           desiredVY = lerp(baseVY, nvy, 0.55 * flockStrength);
         }
 
-        desiredVX += Math.sin(t * 90 + p.seed) * 0.3;
-        desiredVY += Math.cos(t * 97 + p.seed * 1.7) * 0.3;
+        // Gentle individual meander — long, lazy curves (several seconds per
+        // sway) instead of the old sub-second wobble. Two incommensurate
+        // frequencies keep it from looking like a regular oscillation.
+        const w = p.wander;
+        desiredVX += (Math.sin(t * 16 * w + p.seed) + Math.sin(t * 6.3 * w + p.seed * 2.3) * 0.5) * 0.16;
+        desiredVY += (Math.cos(t * 17 * w + p.seed * 1.7) + Math.cos(t * 7.1 * w + p.seed * 0.9) * 0.5) * 0.16;
 
         const dlen = Math.sqrt(desiredVX * desiredVX + desiredVY * desiredVY) || 1;
         desiredVX /= dlen;
         desiredVY /= dlen;
 
-        p.vx = lerp(p.vx, desiredVX, 0.12);
-        p.vy = lerp(p.vy, desiredVY, 0.12);
+        p.vx = lerp(p.vx, desiredVX, BIRD_TURN);
+        p.vy = lerp(p.vy, desiredVY, BIRD_TURN);
 
         let vx = p.vx;
         let vy = p.vy;
@@ -729,8 +749,11 @@ export default function FlowField({
           }
         }
 
-        p.x += vx * 1.1;
-        p.y += vy * 1.1;
+        // Each bird's pace also breathes slowly — a little glide, a little
+        // push — rather than holding one constant speed.
+        const pace = BIRD_SPEED * p.pace * (0.85 + 0.15 * Math.sin(t * 8 + p.seed * 3.1));
+        p.x += vx * pace;
+        p.y += vy * pace;
         let wrapped = false;
         if (p.x < 0) {
           p.x = W;
